@@ -34,7 +34,7 @@ Apply and configure the plugin
 plugins {
   `java`
   ...
-  id("org.spdx.sbom") version "0.12.0"
+  id("org.spdx.sbom") version "0.13.0"
 }
 ...
 // there is no default build, you *must* specify a target
@@ -158,7 +158,7 @@ The preferred way to handle this is to apply the `org.spdx.sbom.settings` plugin
 ```kotlin
 // settings.gradle.kts
 plugins {
-    id("org.spdx.sbom.settings") version "0.12.0"
+    id("org.spdx.sbom.settings") version "0.13.0"
 }
 ```
 
