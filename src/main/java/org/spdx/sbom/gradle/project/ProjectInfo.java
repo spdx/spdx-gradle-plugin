@@ -56,6 +56,19 @@ public interface ProjectInfo {
   // populated from maven-publish POM licenses when available
   List<PomInfo.LicenseInfo> getLicenses();
 
+  // only set when the project has exactly one resolvable Maven publication
+  Optional<MavenCoordinates> getMavenCoordinates();
+
+  @Immutable
+  @Serial.Version(1)
+  interface MavenCoordinates {
+    String getGroup();
+
+    String getArtifact();
+
+    String getVersion();
+  }
+
   static ProjectInfo from(Project project) {
     ImmutableProjectInfo.Builder builder =
         ImmutableProjectInfo.builder()
@@ -64,7 +77,8 @@ public interface ProjectInfo {
             .version(version(project))
             .projectDirectory(project.getProjectDir())
             .path(project.getPath())
-            .group(project.getGroup().toString());
+            .group(project.getGroup().toString())
+            .mavenCoordinates(mavenCoordinates(project));
     populateMavenPublishLicenses(project, builder);
     return builder.build();
   }
@@ -97,6 +111,35 @@ public interface ProjectInfo {
               "Multiple MavenPublications in {} declare different licenses; using NOASSERTION",
               project.getPath());
     }
+  }
+
+  static Optional<MavenCoordinates> mavenCoordinates(Project project) {
+    var publishing = project.getExtensions().findByType(PublishingExtension.class);
+    if (publishing == null) {
+      return Optional.empty();
+    }
+    var publications = publishing.getPublications().withType(MavenPublication.class);
+    if (publications.size() != 1) {
+      return Optional.empty();
+    }
+    var publication = publications.iterator().next();
+    String group = publication.getGroupId();
+    String artifact = publication.getArtifactId();
+    String version = publication.getVersion();
+    if (group == null
+        || group.isBlank()
+        || artifact == null
+        || artifact.isBlank()
+        || version == null
+        || version.isBlank()) {
+      return Optional.empty();
+    }
+    return Optional.of(
+        ImmutableMavenCoordinates.builder()
+            .group(group)
+            .artifact(artifact)
+            .version(version)
+            .build());
   }
 
   static ProjectInfo from(Project project, Provider<Boolean> isProjectIsolated) {
